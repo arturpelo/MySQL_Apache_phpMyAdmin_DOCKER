@@ -87,22 +87,22 @@ Zaloguj się jako `root` z hasłem `rootpassword` lub jako `dbuser` z hasłem `d
 
 ```bash
 # Uruchomienie kontenerów w tle
-docker-compose up -d
+docker compose up -d
 
 # Podgląd statusu kontenerów
-docker-compose ps
+docker compose ps
 
 # Podgląd logów wszystkich usług
-docker-compose logs -f
+docker compose logs -f
 
 # Podgląd logów konkretnej usługi (np. mysql)
-docker-compose logs -f mysql
+docker compose logs -f mysql
 
 # Zatrzymanie kontenerów (dane zostają zachowane)
-docker-compose down
+docker compose down
 
 # Zatrzymanie i usunięcie wolumenów (UWAGA: usuwa dane bazy!)
-docker-compose down -v
+docker compose down -v
 ```
 
 ---
