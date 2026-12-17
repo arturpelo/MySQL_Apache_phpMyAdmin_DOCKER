@@ -43,10 +43,11 @@ uruchom ponownie komputer
 Wchodzimy do rozpakowanego archiwum i odszukujemy docker-compose.yml
 wybieramy prawy przycisk myszy -> terminal, wpisz `docker -v` by sprawdzić czy jest zainstalowany.
 uruchom z menu start Docker Desktop.
-następnie wpisz w terminalu (pobieranie obrazów - chwilę trwa, należy potwierdzać opcje o które pyta):
+następnie wpisz w terminalu :
 ```bash
 docker compose up -d
 ```
+(pobieranie obrazów - chwilę trwa, należy potwierdzać opcje o które pyta)
 
 Flaga `-d` uruchamia kontenery w tle (tryb _detached_).
 
