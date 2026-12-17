@@ -35,11 +35,15 @@ Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość 
 ```bash
 winget download --id Docker.DockerDesktop -e
 ```
+wejdź do menu start(windows) i przeprować końcową instalację docker-desktop. (domyślne ustawienia)
 uruchom ponownie komputer
+
 
 ## Uruchomienie
 Wchodzimy do rozpakowanego archiwum i odszukujemy docker-compose.yml
-
+wybieramy prawy przycisk myszy -> terminal, wpisz `docker -v` by sprawdzić czy jest zainstalowany.
+uruchom z menu start Docker Desktop.
+następnie wpisz w terminalu (pobieranie obrazów - chwilę trwa, należy potwierdzać opcje o które pyta):
 ```bash
 docker compose up -d
 ```
