@@ -31,7 +31,7 @@ Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość 
 
 ---
 
-## Instlalacja Docker'a
+## Instlalacja Docker'a 
 ```bash
 winget download --id Docker.DockerDesktop -e
 ```
