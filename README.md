@@ -30,7 +30,10 @@ Folder przechowuje **pliki danych MySQL** zmapowane z kontenera. Dzięki temu da
 Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość tego folderu jest automatycznie serwowana przez Apache pod adresem `http://localhost:8080`. Wystarczy umieścić tutaj swoje pliki, aby były dostępne w przeglądarce.
 
 ---
-
+## Pobranie i instalacja Docker
+```bash
+winget download --id Docker.DockerDesktop -e
+```
 ## Uruchomienie
 
 ```bash
