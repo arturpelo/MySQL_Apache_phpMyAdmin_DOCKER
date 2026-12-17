@@ -31,10 +31,17 @@ Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość 
 
 ---
 
+##Instlalacja Docker'a
+```bash
+winget download --id Docker.DockerDesktop -e
+```
+zrestartuj komputer
+
 ## Uruchomienie
+Wchodzimy do rozpakowanego archiwum i odszukujemy docker-compose.yml
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 Flaga `-d` uruchamia kontenery w tle (tryb _detached_).
