@@ -31,11 +31,11 @@ Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość 
 
 ---
 
-##Instlalacja Docker'a
+## Instlalacja Docker'a
 ```bash
 winget download --id Docker.DockerDesktop -e
 ```
-zrestartuj komputer
+uruchom ponownie komputer
 
 ## Uruchomienie
 Wchodzimy do rozpakowanego archiwum i odszukujemy docker-compose.yml
