@@ -1,5 +1,5 @@
 # Strona (pliki PHP w folderze www_webside): http://localhost:8080
-# phpMyAdmin:                                http://localhost:8081
+# phpMyAdmin: http://localhost:8081
 # Połączenie z bazą w PHP: host "mysql", baza "mydb", użytkownik "dbuser", hasło "dbpassword"
 
 services:
@@ -13,8 +13,13 @@ services:
       MYSQL_DATABASE: mydb
       MYSQL_USER: dbuser
       MYSQL_PASSWORD: dbpassword
+    # dane są w /mysql_data, bo w domyślnym /var/lib/mysql powstaje linuksowe
+    # dowiązanie mysql.sock, przez które Windows nie spakuje folderu do ZIP
+    command: --datadir=/mysql_data
     volumes:
-      - ./mysql_data:/var/lib/mysql
+      - ./mysql_data:/mysql_data
+    tmpfs:
+      - /var/lib/mysql
     networks:
       - webnet
     healthcheck:
@@ -60,6 +65,67 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+
+  # Dodatki, uruchamiane poleceniem:
+  #   docker compose --profile dodatki up -d
+  # Porty z 127.0.0.1 są dostępne tylko na tym komputerze
+
+  n8n:
+    # stała wersja, żeby dane przenoszone między komputerami zawsze pasowały
+    image: n8nio/n8n:3.6.8
+    container_name: n8n
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      TZ: Europe/Warsaw
+      GENERIC_TIMEZONE: Europe/Warsaw
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - ./n8n_data:/home/node/.n8n
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  nodered:
+    # Node-RED z doinstalowaną obsługą MySQL i panelem z wykresami
+    build:
+      dockerfile_inline: |
+        FROM nodered/node-red:latest
+        RUN npm install --no-audit --no-fund --no-update-notifier node-red-node-mysql @flowfuse/node-red-dashboard
+    container_name: nodered
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1880:1880"
+    environment:
+      TZ: Europe/Warsaw
+    volumes:
+      - ./nodered_data:/data
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mosquitto:
+    # broker MQTT bez hasła, tylko do nauki, port 1883 jest dostępny z sieci,
+    # żeby mogły się z nim łączyć urządzenia, np. ESP32
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    command: mosquitto -c /mosquitto-no-auth.conf
+    tmpfs:
+      - /mosquitto/data
+      - /mosquitto/log
+    ports:
+      - "1883:1883"
+    networks:
+      - webnet
 
 networks:
   webnet:
