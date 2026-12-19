@@ -33,7 +33,7 @@ Folder na **pliki strony internetowej** — HTML, PHP, CSS, JS itp. Zawartość 
 
 ## Instlalacja Docker'a 
 ```bash
-winget download --id Docker.DockerDesktop -e
+winget install --id Docker.DockerDesktop -e
 ```
 wejdź do menu start(windows) i przeprować końcową instalację docker-desktop. (domyślne ustawienia)
 uruchom ponownie komputer
