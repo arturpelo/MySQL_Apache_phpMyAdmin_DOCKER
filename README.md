@@ -1,48 +1,132 @@
-# MySQL + Apache (PHP) + phpMyAdmin
+# Strona (pliki PHP w folderze www_webside): http://localhost:8080
+# phpMyAdmin: http://localhost:8081
+# Połączenie z bazą w PHP: host "mysql", baza "mydb", użytkownik "dbuser", hasło "dbpassword"
 
-## 1. Zainstaluj Docker Desktop
+services:
 
-1. Otwórz menu Start, wpisz `terminal` i naciśnij Enter.
-2. Wklej polecenie i naciśnij Enter:
+  mysql:
+    image: mysql:26.10
+    container_name: mysql_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: mydb
+      MYSQL_USER: dbuser
+      MYSQL_PASSWORD: dbpassword
+    # dane są w /mysql_data, bo w domyślnym /var/lib/mysql powstaje linuksowe
+    # dowiązanie mysql.sock, przez które Windows nie spakuje folderu do ZIP
+    command: --datadir=/mysql_data
+    volumes:
+      - ./mysql_data:/mysql_data
+    tmpfs:
+      - /var/lib/mysql
+    networks:
+      - webnet
+    healthcheck:
+      # 127.0.0.1 zamiast localhost: localhost łączy się przez socket i przechodzi
+      # już podczas inicjalizacji, zanim baza przyjmuje połączenia z sieci
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
-   ```bash
-   winget install --id Docker.DockerDesktop -e
-   ```
+  apache:
+    # oficjalny obraz PHP nie ma sterowników MySQL, więc są tu doinstalowane
+    build:
+      dockerfile_inline: |
+        FROM php:8.6-apache
+        RUN docker-php-ext-install mysqli pdo_mysql
+    container_name: apache_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./www_webside:/var/www/html
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-3. Po instalacji uruchom ponownie komputer.
-4. Włącz **Docker Desktop** z menu Start i poczekaj, aż się uruchomi. Musi być włączony przez cały czas pracy.
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin_ui
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: rootpassword
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-## 2. Pobierz pliki z GitHuba
+  # Dodatki, uruchamiane poleceniem:
+  #   docker compose --profile dodatki up -d
+  # Porty z 127.0.0.1 są dostępne tylko na tym komputerze
 
-1. Na górze tej strony kliknij zielony przycisk **<> Code**.
-2. Wybierz **Download ZIP**.
-3. Przenieś pobrany plik ZIP na pulpit.
-4. Kliknij go prawym przyciskiem myszy, wybierz **Wyodrębnij wszystkie...** i kliknij **Wyodrębnij**.
+  n8n:
+    # stała wersja, żeby dane przenoszone między komputerami zawsze pasowały
+    image: n8nio/n8n:3.6.8
+    container_name: n8n
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      TZ: Europe/Warsaw
+      GENERIC_TIMEZONE: Europe/Warsaw
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - ./n8n_data:/home/node/.n8n
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-Nie uruchamiaj niczego z wnętrza pliku ZIP. Najpierw trzeba go rozpakować.
+  nodered:
+    # Node-RED z doinstalowaną obsługą MySQL i panelem z wykresami
+    build:
+      dockerfile_inline: |
+        FROM nodered/node-red:latest
+        RUN npm install --no-audit --no-fund --no-update-notifier node-red-node-mysql @flowfuse/node-red-dashboard
+    container_name: nodered
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1880:1880"
+    environment:
+      TZ: Europe/Warsaw
+    volumes:
+      - ./nodered_data:/data
+    networks:
+      - webnet
+    depends_on:
+      mysql:
+        condition: service_healthy
 
-## 3. Uruchom kontenery
+  mosquitto:
+    # broker MQTT bez hasła, tylko do nauki, port 1883 jest dostępny z sieci,
+    # żeby mogły się z nim łączyć urządzenia, np. ESP32
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    profiles: ["dodatki"]
+    restart: unless-stopped
+    command: mosquitto -c /mosquitto-no-auth.conf
+    tmpfs:
+      - /mosquitto/data
+      - /mosquitto/log
+    ports:
+      - "1883:1883"
+    networks:
+      - webnet
 
-1. Otwórz rozpakowany folder na pulpicie. Wchodź głębiej, aż zobaczysz plik `docker-compose.yml`.
-2. Kliknij prawym przyciskiem myszy puste miejsce w tym folderze i wybierz **Otwórz w terminalu**.
-3. Wpisz polecenie i naciśnij Enter:
-
-   ```bash
-   docker compose up -d
-   ```
-
-Pierwsze uruchomienie trwa kilka minut, bo Docker pobiera potrzebne pliki z internetu. Polecenie uruchamia wszystkie kontenery w jednej wspólnej sieci (`webnet`).
-
-## 4. Otwórz w przeglądarce
-
-| Usługa | Adres |
-|--------|-------|
-| Strona WWW (Apache + PHP) | http://localhost:8080 |
-| phpMyAdmin | http://localhost:8081 |
-
-## 5. Foldery
-
-Przy pierwszym uruchomieniu obok pliku `docker-compose.yml` utworzą się dwa foldery:
-
-- `www_webside/` — tu zapisuj swoje pliki PHP i HTML. Plik `index.php` z tego folderu otworzy się pod adresem http://localhost:8080. Dopóki folder jest pusty, strona pokazuje błąd 403.
-- `mysql_data/` — tu MySQL przechowuje bazy danych. Nie zmieniaj ani nie usuwaj plików z tego folderu, bo stracisz swoje bazy.
+networks:
+  webnet:
+    driver: bridge
