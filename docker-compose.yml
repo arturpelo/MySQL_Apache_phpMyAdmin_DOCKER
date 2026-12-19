@@ -1,7 +1,11 @@
+# Strona (pliki PHP w folderze www_webside): http://localhost:8080
+# phpMyAdmin:                                http://localhost:8081
+# Połączenie z bazą w PHP: host "mysql", baza "mydb", użytkownik "dbuser", hasło "dbpassword"
+
 services:
 
   mysql:
-    image: mysql:8.0
+    image: mysql:26.10
     container_name: mysql_db
     restart: unless-stopped
     environment:
@@ -14,13 +18,20 @@ services:
     networks:
       - webnet
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
+      # 127.0.0.1 zamiast localhost: localhost łączy się przez socket i przechodzi
+      # już podczas inicjalizacji, zanim baza przyjmuje połączenia z sieci
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 60s
 
   apache:
-    image: php:8.2-apache
+    # oficjalny obraz PHP nie ma sterowników MySQL, więc są tu doinstalowane
+    build:
+      dockerfile_inline: |
+        FROM php:8.6-apache
+        RUN docker-php-ext-install mysqli pdo_mysql
     container_name: apache_web
     restart: unless-stopped
     ports:
